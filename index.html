@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Can I Touch This?"><link rel="apple-touch-icon" href="works/icon-180.png"><link rel="manifest" href="manifest.json">
 <title>Can I Touch This? Art without walls</title>
 <link rel="preload" href="works/crown.json" as="fetch" crossorigin="anonymous">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -596,6 +597,13 @@ html:is([lang=ar],[lang=ur]) .consTiles button{letter-spacing:0;font-size:16px;f
 html:is([lang=ar],[lang=ur]) .consFine{font-size:14px;font-family:"UIMono","Noto Naskh Arabic",sans-serif}
 html[dir=rtl] .consTiles button+button{border-left:0;border-right:2px solid #161310}
 @media (max-width:640px){.consTiles button{padding:14px 14px;font-size:12px}}
+
+/* edge to edge on phones: the scene runs under the status bar and the browser bar */
+#c{height:100lvh!important}
+.langP{bottom:auto!important;height:100lvh}
+.brand{top:calc(22px + env(safe-area-inset-top))}
+.place,.wInfo{top:calc(30px + env(safe-area-inset-top))}
+@media (max-width:640px){.brand{top:calc(14px + env(safe-area-inset-top))}.place,.wInfo{top:calc(16px + env(safe-area-inset-top))}}
 /* Arabic and Urdu: same layout as English, readable sizes */
 html[dir=rtl] .brand{direction:ltr}
 html:is([lang=ar],[lang=ur]) .brand span{font-size:23px!important;letter-spacing:0!important;margin-top:8px;line-height:1.2}
@@ -1570,7 +1578,7 @@ void main(){vec2 o=px*.6;
  vec3 n=vec3(gn(g))*.02+vec3(gn(g+1.3),gn(g+2.7),gn(g+4.1))*.006;c+=n*(.6+.6*(1.-l))*(1.-m);
  vec2 r=(vu-.5)*2.;float rr=dot(r,r);c*=1.-.02*clamp(rr-.5,0.,2.);
  gl_FragColor=vec4(clamp(c,0.,1.),1.);}`}));FILM.sc.add(FILM.q)}
-function filmSize(){const pr=renderer.getPixelRatio(),w=Math.max(1,Math.round(innerWidth*pr)),h=Math.max(1,Math.round(innerHeight*pr));FILM.rt.setSize(w,h);FILM.mk.setSize(Math.max(1,w>>1),Math.max(1,h>>1));FILM.u.px.value.set(1/w,1/h);FILM.u.dpr.value=pr}
+function filmSize(){const pr=renderer.getPixelRatio(),w=Math.max(1,Math.round((renderer.domElement.clientWidth||innerWidth)*pr)),h=Math.max(1,Math.round((renderer.domElement.clientHeight||innerHeight)*pr));FILM.rt.setSize(w,h);FILM.mk.setSize(Math.max(1,w>>1),Math.max(1,h>>1));FILM.u.px.value.set(1/w,1/h);FILM.u.dpr.value=pr}
 function renderScene(){if(!FILM.on){renderer.render(scene,camera);return}
  const t=performance.now()/1000;
  if(t-FILM.lt>2){FILM.lt=t;if(typeof byId!=="undefined")for(const k in byId){const o=byId[k];if(o)o.traverse(c=>{const m=c.material;if(c.isMesh&&m&&!(Array.isArray(m)?m.some(x=>x.transparent):m.transparent))c.layers.enable(1)})}}
@@ -1582,7 +1590,7 @@ function renderScene(){if(!FILM.on){renderer.render(scene,camera);return}
  renderer.setRenderTarget(FILM.mk);renderer.clear();renderer.render(scene,camera);
  camera.layers.set(0);scene.background=bg;scene.overrideMaterial=ov;renderer.shadowMap.autoUpdate=au;renderer.setClearColor(cc,ca);
  renderer.setRenderTarget(null);FILM.u.ex.value=ex;FILM.u.sd.value=RM?0:Math.floor(t*24)%97*7.3;renderer.render(FILM.sc,FILM.cam)}
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=camera.aspect<1?Math.min(72,42/Math.pow(camera.aspect,.62)):42;camera.updateProjectionMatrix();filmSize()}
+function resize(){const cv=renderer.domElement,w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=camera.aspect<1?Math.min(72,42/Math.pow(camera.aspect,.62)):42;camera.updateProjectionMatrix();filmSize()}
 addEventListener("resize",resize);resize();
 // CITY VIEW: a white, clay-like isometric Dubai, with the ghaf in Al Quoz highlighted. Built only when first opened.
 const CITY={on:false,built:false};
