@@ -1982,7 +1982,15 @@ function arcFrame(){const el=document.getElementById("rotH");const op=el?+getCom
  ARC.position.set(c.x,bx.min.y+.015,c.z);ARC.scale.set(R,1,R);ARC.rotation.y=Math.atan2(camera.position.x-c.x,camera.position.z-c.z);
  ARC.material.opacity=op;ARC.visible=true}
 const ADAPT={n:0,buf:null};
-function adaptUI(){if(++ADAPT.n%15)return;if(!ADAPT.els){ADAPT.els=["ctrl","langOpts","goBack","place","wTitle","wArtist","askQ","wMore","recB","cityMsg","cta"].map(id=>document.getElementById(id)).concat([document.querySelector(".brand img"),document.querySelector(".brand span")]).filter(Boolean);for(const e of ADAPT.els)if(e.id!=="ctrl"&&e.id!=="langOpts")e.classList.add("adapt")}const gl=renderer.getContext(),cv=renderer.domElement,sx=cv.width/cv.clientWidth,sy=cv.height/cv.clientHeight;
+/* Safari tints its own top and bottom bars from the page's edges: keep two hairline strips the colour of the scene's top and bottom rows */
+const EDGE={n:0,buf:new Uint8Array(4*24),t:null,b:null,m:null};
+function edgeTint(){if(++EDGE.n%30)return;try{const gl=renderer.getContext(),cv=renderer.domElement,W=cv.width,H=cv.height;if(W<48||H<8)return;
+ const row=y=>{gl.readPixels(Math.floor(W/2)-12,y,24,1,gl.RGBA,gl.UNSIGNED_BYTE,EDGE.buf);let r=0,g=0,b=0;for(let i=0;i<96;i+=4){r+=EDGE.buf[i];g+=EDGE.buf[i+1];b+=EDGE.buf[i+2]}return`rgb(${Math.round(r/24)},${Math.round(g/24)},${Math.round(b/24)})`};
+ renderer.setRenderTarget(null);const top=row(H-2),bot=row(1);
+ if(!EDGE.t){for(const k of["t","b"]){const d=document.createElement("div");d.setAttribute("aria-hidden","true");d.style.cssText="position:fixed;left:0;right:0;height:2px;z-index:3;pointer-events:none;"+(k==="t"?"top:0":"bottom:0");document.body.appendChild(d);EDGE[k]=d}
+  EDGE.m=document.querySelector('meta[name="theme-color"]')||document.head.appendChild(Object.assign(document.createElement("meta"),{name:"theme-color"}))}
+ EDGE.t.style.background=top;EDGE.b.style.background=bot;EDGE.m.content=top;document.documentElement.style.background=bot}catch(_){}}
+function adaptUI(){edgeTint();if(++ADAPT.n%15)return;if(!ADAPT.els){ADAPT.els=["ctrl","langOpts","goBack","place","wTitle","wArtist","askQ","wMore","recB","cityMsg","cta"].map(id=>document.getElementById(id)).concat([document.querySelector(".brand img"),document.querySelector(".brand span")]).filter(Boolean);for(const e of ADAPT.els)if(e.id!=="ctrl"&&e.id!=="langOpts")e.classList.add("adapt")}const gl=renderer.getContext(),cv=renderer.domElement,sx=cv.width/cv.clientWidth,sy=cv.height/cv.clientHeight;
  for(const el of ADAPT.els){if(!el||!el.getClientRects().length)continue;let r=el.getBoundingClientRect();if(el.id!=="ctrl"&&el.id!=="langOpts"&&el.tagName!=="IMG"&&el.textContent.trim()){ADAPT.rg=ADAPT.rg||document.createRange();ADAPT.rg.selectNodeContents(el);const t=ADAPT.rg.getBoundingClientRect();if(t.width>2&&t.height>2)r=t}if(r.width<2)continue;
   const x=Math.max(0,Math.floor(r.left*sx)),w=Math.min(cv.width-x,Math.ceil(r.width*sx)),h=Math.min(cv.height,Math.ceil(r.height*sy)),y=Math.max(0,cv.height-Math.ceil(r.bottom*sy));if(w<1||h<1)continue;
   const need=w*h*4;if(!ADAPT.buf||ADAPT.buf.length<need)ADAPT.buf=new Uint8Array(need);
