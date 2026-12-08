@@ -2076,7 +2076,7 @@ function paintRec(c,e){const k=e.dur?e.pos/e.dur:0,bars=c.querySelectorAll(".wav
 function cardOf(e){return cGrid.querySelector(`.card[data-i="${COMM.list.indexOf(e)}"]`)}
 function stopRec(){const e=COMM.playing;COMM.playing=null;if(e){cancelAnimationFrame(e.raf);if(e.audio)e.audio.pause();const c=cardOf(e);if(c)paintRec(c,e)}}
 function playRec(e){stopRec();if(e.pos>=e.dur)e.pos=0;COMM.playing=e;let last=performance.now();
- if(e.src){e.audio=e.audio||new Audio(e.src);e.audio.muted=!soundOn;try{e.audio.currentTime=e.pos}catch(_){}e.audio.play().catch(()=>{});e.audio.onended=()=>{e.pos=e.dur;stopRec()}}
+ if(e.src){e.audio=e.audio||new Audio(e.src);e.audio.muted=false;try{e.audio.currentTime=e.pos}catch(_){}e.audio.play().catch(()=>{stopRec();toast("This voice note can't play on this device.")});e.audio.onended=()=>{e.pos=e.dur;stopRec()}}
  const tick=now=>{if(COMM.playing!==e)return;if(e.audio&&isFinite(e.audio.currentTime))e.pos=Math.min(e.dur,e.audio.currentTime);else e.pos=Math.min(e.dur,e.pos+(now-last)/1000);last=now;const c=cardOf(e);if(c)paintRec(c,e);if(!e.audio&&e.pos>=e.dur){stopRec();return}e.raf=requestAnimationFrame(tick)};e.raf=requestAnimationFrame(tick);const c=cardOf(e);if(c)paintRec(c,e)}
 let DEL_E=null;
 cGrid.addEventListener("click",ev=>{const del=ev.target.closest(".del");if(del){DEL_E=COMM.list[+del.closest(".card").dataset.i];$("#cDel").hidden=false;return}
@@ -2124,7 +2124,7 @@ async function sbLoad(){try{const r=await fetch(SB.u+"/rest/v1/entries?select=ki
   const src=x.file_path&&/^[\w.-]+$/.test(x.file_path)?SB.u+"/storage/v1/object/public/community/"+x.file_path:null;if(x.kind!=="txt"&&!src)continue;
   out.push({t:x.kind,w:String(x.work||""),lang:String(x.lang||""),at,dur:+x.dur||0,bars:[],src,text:typeof x.text==="string"?x.text.slice(0,600):"",remote:"sb"});
   if(x.kind==="txt"&&x.text&&typeof byId!=="undefined"&&byId[x.work]&&typeof addNote3D==="function")try{addNote3D({w:x.work,text:String(x.text).slice(0,600),at})}catch(_){}}
- REMOTE=out;if(!comm.hidden)renderComm()}catch(_){}}
+ const sig=out.map(x=>x.t+x.at).join("|");if(sig===SB.sig)return;SB.sig=sig;REMOTE=out;if(!comm.hidden&&!COMM.playing)renderComm()}catch(_){}}
 if(SB.on()){setTimeout(sbLoad,4000);setInterval(()=>{if(!document.hidden)sbLoad()},30000)}
 /* saving what someone leaves: kept in this visit at once, and on the site if they agreed */
 async function saveEntry(e){e.at=e.at||Date.now();e.mine=true;const share=!!(CONS&&CONS.share),keep=!!(CONS&&CONS.save);e.shared=share;LOCAL.unshift(e);
@@ -2219,7 +2219,7 @@ function paintReview(){const k=RC.dur?RC.pos/RC.dur:0;rcBars(RC.bars,k);const b=
 async function startRecording(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){toast("Recording isn't available in this browser.");return}
  run++;hush();stopIntro();if(RC.audio)RC.audio.pause();
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(_){toast("The microphone isn't available. Check that this page may use it.");return}
- const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||"";
+ const mime=["audio/mp4;codecs=mp4a.40.2","audio/mp4","audio/webm;codecs=opus","audio/webm"].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||"";
  let mr;try{mr=new MediaRecorder(stream,mime?{mimeType:mime}:{})}catch(_){stream.getTracks().forEach(t=>t.stop());toast("Recording isn't available in this browser.");return}
  const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
  const ac=new(window.AudioContext||window.webkitAudioContext)();const an=ac.createAnalyser();an.fftSize=512;ac.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(an.fftSize);
