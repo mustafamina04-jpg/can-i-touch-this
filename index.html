@@ -599,7 +599,7 @@ html[dir=rtl] .consTiles button+button{border-left:0;border-right:2px solid #161
 @media (max-width:640px){.consTiles button{padding:14px 14px;font-size:12px}}
 
 /* edge to edge on phones: the scene runs under the status bar and the browser bar */
-#c,.langP{height:auto!important;bottom:calc(-1 * (env(safe-area-inset-top) + env(safe-area-inset-bottom)))!important}
+#c,.langP{bottom:auto!important;height:calc(100% + env(safe-area-inset-top) + env(safe-area-inset-bottom))!important}
 .comm,.draw,.cons,.stick{bottom:calc(-1 * env(safe-area-inset-bottom))!important}
 .brand{top:calc(22px + env(safe-area-inset-top))}
 .place,.wInfo{top:calc(30px + env(safe-area-inset-top))}
