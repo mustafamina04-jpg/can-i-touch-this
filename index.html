@@ -604,6 +604,16 @@ html[dir=rtl] .consTiles button+button{border-left:0;border-right:2px solid #161
 .brand{top:calc(22px + env(safe-area-inset-top))}
 .place,.wInfo{top:calc(30px + env(safe-area-inset-top))}
 @media (max-width:640px){.brand{top:calc(14px + env(safe-area-inset-top))}.place,.wInfo{top:calc(16px + env(safe-area-inset-top))}}
+
+/* every consent card: same white card, black type and solid tiles as the drawing one */
+.cons{background:rgba(244,239,228,.72)!important}
+.consIn{background:#fff!important;color:#161310!important;box-shadow:0 0 0 1.5px #161310;font-family:"UIMono",ui-monospace,monospace!important}
+.consIn h2,.dSheetIn h2{font:700 20px "UIMono",ui-monospace,monospace!important;color:#161310!important;text-transform:uppercase;letter-spacing:.02em}
+.consIn button{color:#161310!important;opacity:1!important}
+.consTiles button{opacity:1!important;text-decoration:none!important;color:#161310!important;background:#fff}
+.consTiles button:hover,.consTiles button:active{background:#161310!important;color:#fff!important}
+.consFine{color:#161310;opacity:.75}
+html:is([lang=ar],[lang=ur]) :is(.consIn h2,.dSheetIn h2){font-family:"UIMono","Noto Naskh Arabic",sans-serif!important;letter-spacing:0}
 /* Arabic and Urdu: same layout as English, readable sizes */
 html[dir=rtl] .brand{direction:ltr}
 html:is([lang=ar],[lang=ur]) .brand span{font-size:23px!important;letter-spacing:0!important;margin-top:8px;line-height:1.2}
