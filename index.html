@@ -2099,7 +2099,7 @@ $("#cDelYes").addEventListener("click",async()=>{const e=DEL_E;$("#cDel").hidden
    if(Array.isArray(b.notes)&&e.t==="txt")nb.notes=b.notes.filter(x=>!(x&&+x.at===+e.at));await ref.set(nb)}}
   if(assets&&e.asset&&isMine(e))await assets.delete(e.asset).catch(()=>{})}catch(_){}
  toast(U("deleted"))});
-async function subRemote(){if(remoteSub)return;remoteSub=true;let db=null;try{db=await claude.use("db")}catch(_){}if(!db)return;
+async function subRemote(){if(SB.on()){sbLoad();return}if(remoteSub)return;remoteSub=true;let db=null;try{db=await claude.use("db")}catch(_){}if(!db)return;
  try{db.collection("gallery").onSnapshot(q=>{const out=[];for(const d of q.docs){const b=d.data()||{},by=d.id;
    for(const it of(Array.isArray(b.items)?b.items:[])){if(!it||!/^(rec|drw|txt)$/.test(it.t))continue;if((it.t==="rec"||it.t==="drw")&&!it.asset)continue;
     out.push({t:it.t,w:String(it.w||""),lang:String(it.lang||""),at:+it.at||0,dur:+it.dur||0,bars:Array.isArray(it.bars)?it.bars.slice(0,60).map(Number):[],asset:it.asset?String(it.asset):null,src:it.asset?"/_blob/"+encodeURIComponent(String(it.asset)):null,text:typeof it.text==="string"?it.text.slice(0,600):"",by,remote:"items"})}
@@ -2110,8 +2110,25 @@ let COMM_FROM="tree";
 function closeComm(){stopRec();if(COMM_FROM==="map"){COMM_FROM="tree";CITY.keepView=true;setCity(true,true);requestAnimationFrame(()=>requestAnimationFrame(()=>{comm.hidden=true}));return}comm.hidden=true}
 $("#cBack").addEventListener("click",closeComm);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!comm.hidden){if(!$("#cDel").hidden){$("#cDel").hidden=true;DEL_E=null}else closeComm();e.stopImmediatePropagation()}},true);
+/* outside claude.ai (the public GitHub copy): keep entries in Supabase */
+const SB={u:"https://qbjxbiovbwbishywohfi.supabase.co",k:"sb_publishable_2td7XNlp8zJpADWdA2-r6A_mDdIJSBf",on:()=>!(window.claude&&window.claude.use)};
+const sbH=x=>Object.assign({apikey:SB.k,Authorization:"Bearer "+SB.k},x||{});
+async function sbSave(o){let file_path=null;
+ if(o.blob){const ty=o.blob.type||"application/octet-stream",ext=/png/.test(ty)?"png":/mp4|m4a|aac/.test(ty)?"m4a":/ogg/.test(ty)?"ogg":/webm/.test(ty)?"webm":"bin";
+  const name=(o.at||Date.now())+"-"+Math.random().toString(36).slice(2,10)+"."+ext,bucket=o.shared?"community":"research";
+  const r=await fetch(SB.u+"/storage/v1/object/"+bucket+"/"+name,{method:"POST",headers:sbH({"Content-Type":ty,"x-upsert":"false"}),body:o.blob});if(!r.ok)throw new Error("upload "+r.status);file_path=name}
+ const row={kind:o.kind,work:o.w||null,lang:o.lang||null,q:Number.isInteger(o.q)?o.q:null,text:o.text||null,file_path,dur:o.dur||null,shared:!!o.shared,created_at:new Date(o.at||Date.now()).toISOString()};
+ const r=await fetch(SB.u+"/rest/v1/entries",{method:"POST",headers:sbH({"Content-Type":"application/json",Prefer:"return=minimal"}),body:JSON.stringify(row)});if(!r.ok)throw new Error("insert "+r.status)}
+async function sbLoad(){try{const r=await fetch(SB.u+"/rest/v1/entries?select=kind,work,lang,text,file_path,dur,created_at&shared=eq.true&order=created_at.desc&limit=300",{headers:sbH()});if(!r.ok)return;const rows=await r.json();if(!Array.isArray(rows))return;
+ const out=[];for(const x of rows){if(!x||!/^(rec|drw|txt)$/.test(x.kind))continue;const at=Date.parse(x.created_at)||0;
+  const src=x.file_path&&/^[\w.-]+$/.test(x.file_path)?SB.u+"/storage/v1/object/public/community/"+x.file_path:null;if(x.kind!=="txt"&&!src)continue;
+  out.push({t:x.kind,w:String(x.work||""),lang:String(x.lang||""),at,dur:+x.dur||0,bars:[],src,text:typeof x.text==="string"?x.text.slice(0,600):"",remote:"sb"});
+  if(x.kind==="txt"&&x.text&&typeof byId!=="undefined"&&byId[x.work]&&typeof addNote3D==="function")try{addNote3D({w:x.work,text:String(x.text).slice(0,600),at})}catch(_){}}
+ REMOTE=out;if(!comm.hidden)renderComm()}catch(_){}}
+if(SB.on()){setTimeout(sbLoad,4000);setInterval(()=>{if(!document.hidden)sbLoad()},30000)}
 /* saving what someone leaves: kept in this visit at once, and on the site if they agreed */
 async function saveEntry(e){e.at=e.at||Date.now();e.mine=true;const share=!!(CONS&&CONS.share),keep=!!(CONS&&CONS.save);e.shared=share;LOCAL.unshift(e);
+ if(SB.on()){if(share||keep)sbSave({kind:e.t,w:e.w,lang:e.lang,blob:e.blob,dur:e.dur,at:e.at,shared:share}).catch(()=>{});return}
  try{const [db,assets,user]=await Promise.all([claude.use("db"),claude.use("assets"),claude.use("user")]);if(!db||!user||(!share&&!keep))return;const id=await user.id();if(!id)return;
   if(e.blob&&assets&&!e.asset){try{const up=await assets.upload(new File([e.blob],"voice.webm",{type:e.blob.type||"audio/webm"}));e.asset=up.id}catch(_){}}
   const row={t:e.t,w:e.w,lang:e.lang,at:e.at,dur:e.dur||0,bars:(e.bars||[]).map(v=>Math.round(v*100)/100),asset:e.asset||null};
@@ -2302,7 +2319,7 @@ dSheet.addEventListener("click",async e=>{if(e.target===dSheet){dSheet.hidden=tr
  else dMsg.textContent="Couldn't keep it here right now. You can still save it to your phone."});
 async function keepDrawing(){if(!DPICK.keep&&!DPICK.pub)return"none";let db=null,assets=null,user=null;
  try{[db,assets,user]=await Promise.all([claude.use("db"),claude.use("assets"),claude.use("user")])}catch(_){}
- if(!db||!assets||!user){const blob=await flat(),t=Date.now();LOCAL.unshift({t:"drw",w:DR.w.id,lang:LANG,at:t,mine:true,shared:!!DPICK.pub,src:URL.createObjectURL(blob)});return"local"}
+ if(!db||!assets||!user){if(SB.on()){const blob=await flat(),t=Date.now();await sbSave({kind:"drw",w:DR.w.id,lang:LANG,blob,at:t,shared:!!DPICK.pub});LOCAL.unshift({t:"drw",w:DR.w.id,lang:LANG,at:t,mine:true,shared:!!DPICK.pub,src:URL.createObjectURL(blob)});return"ok"}const blob=await flat(),t=Date.now();LOCAL.unshift({t:"drw",w:DR.w.id,lang:LANG,at:t,mine:true,shared:!!DPICK.pub,src:URL.createObjectURL(blob)});return"local"}
  const blob=await flat();const up=await assets.upload(blob);const id=await user.id();const t=Date.now();
  const row={work:DR.w.id,title:DR.w.title,asset:up.id,lang:LANG,at:t,public:!!DPICK.pub};
  if(DPICK.keep)await db.collection("research/"+id+"/drawings").doc(String(t)).set(row);
@@ -2333,7 +2350,7 @@ function addNote3D(n,mine){return;/* notes now live only on the community page, 
  const m=new THREE.Mesh(new THREE.PlaneGeometry(.22,.22),new THREE.MeshStandardMaterial({map:noteTex(n.text),roughness:.9,side:THREE.DoubleSide}));
  m.position.set(c.x+Math.sin(ang)*rad,Math.max(.25,Math.min(c.y+(h%7-3)*.05,1.8))+(k%4)*.09,c.z+Math.cos(ang)*rad);
  m.userData.tilt=(h%9-4)*.03;m.castShadow=true;m.userData.w=n.w;m.userData.note={by:n.by||null,at:n.at,text:n.text,key};scene.add(m);NOTE3D.push(m)}
-async function saveNoteDb(n){try{const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);if(!db||!user)return;const id=await user.id();if(!id)return;
+async function saveNoteDb(n){if(SB.on()){sbSave({kind:"txt",w:n.w,lang:n.lang,q:n.q,text:n.text,at:n.at,shared:true}).catch(()=>{});return}try{const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);if(!db||!user)return;const id=await user.id();if(!id)return;
  const ref=db.doc("gallery/"+id);const snap=await ref.get();const old=snap.exists&&Array.isArray(snap.data().notes)?snap.data().notes:[];
  await ref.set({...(snap.exists?snap.data():{}),notes:[...old,n].slice(-60)})}catch(_){}}
 (async()=>{let db=null;try{db=await claude.use("db")}catch(_){}if(!db)return;
