@@ -2313,7 +2313,7 @@ dSheet.addEventListener("click",e=>{const b=e.target.closest(".consQ button");if
  if(q.dataset.q==="pub"&&DPICK.pub&&!DPICK.keep){DPICK.keep=true;dSheet.querySelectorAll('[data-q="keep"] button').forEach(x=>x.setAttribute("aria-pressed",x.dataset.v==="1"))}});
 async function keepDrawing(){if(!DPICK.keep&&!DPICK.pub)return"none";let db=null,assets=null,user=null;
  try{[db,assets,user]=await Promise.all([claude.use("db"),claude.use("assets"),claude.use("user")])}catch(_){}
- if(!db||!assets||!user)return"unavailable";
+ if(!db||!assets||!user){const blob=await flat(),t=Date.now();LOCAL.unshift({t:"drw",w:DR.w.id,lang:LANG,at:t,mine:true,shared:!!DPICK.pub,src:URL.createObjectURL(blob)});return"local"}
  const blob=await flat();const up=await assets.upload(blob);const id=await user.id();const t=Date.now();
  const row={work:DR.w.id,title:DR.w.title,asset:up.id,lang:LANG,at:t,public:!!DPICK.pub};
  if(DPICK.keep)await db.collection("research/"+id+"/drawings").doc(String(t)).set(row);
@@ -2324,8 +2324,8 @@ async function keepDrawing(){if(!DPICK.keep&&!DPICK.pub)return"none";let db=null
 $("#dDone").addEventListener("click",async()=>{if(DSAVED){dSheet.hidden=true;return}dMsg.textContent=(DPICK.keep||DPICK.pub)?"Saving…":"";
  let r="none";try{r=await keepDrawing()}catch(_){r="error"}
  if(r==="ok"){DSAVED=true;dMsg.textContent=DPICK.pub?"Kept, and shared with other visitors.":"Kept for research."}
- else if(r==="none"){dSheet.hidden=true}
- else dMsg.textContent="Couldn't keep it here right now. You can still save it to your phone."});
+ else if(r==="none"||r==="local"){dSheet.hidden=true;if(r==="local")toast("Kept on this device.")}
+ else{DSAVED=true;dMsg.textContent="Couldn't keep it here right now. You can still save it to your phone."}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!draw.hidden){if(!dSheet.hidden)dSheet.hidden=true;else{draw.hidden=true;if(cur)ways()}e.stopImmediatePropagation()}},true);
 /* write your thoughts: a sticky note */
 const stick=$("#stick"),stickT=$("#stickT");
