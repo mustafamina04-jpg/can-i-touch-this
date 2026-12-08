@@ -1495,7 +1495,7 @@ function toggleMusic(){musicOn=!musicOn;applyMutes();const b=$("#mus");b.classLi
 $("#mus").addEventListener("click",toggleMusic);$("#replayB").addEventListener("click",replayNarr);$("#backB").addEventListener("click",()=>{if(cur)standUp();else setPov("out")});
 let CONS=null;try{CONS=JSON.parse(localStorage.getItem("lm-consent")||"null")}catch(_){}
 const consEl=$("#cons");let consNext=null;
-function needConsent(then){if(CONS){then&&then();return}consNext=then;consEl.hidden=false;const h=$("#consH");h.tabIndex=-1;h.style.outline="none";h.focus()}
+function needConsent(then){consNext=then;consEl.hidden=false;const h=$("#consH");h.tabIndex=-1;h.style.outline="none";h.focus()}
 consEl.addEventListener("click",e=>{const b=e.target.closest("button[data-share]");if(!b){if(e.target===consEl){consEl.hidden=true;consNext=null}return}
  CONS={share:b.dataset.share==="1",save:true};try{localStorage.setItem("lm-consent",JSON.stringify(CONS))}catch(_){}consEl.hidden=true;const n=consNext;consNext=null;n&&n()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!consEl.hidden){consEl.hidden=true;consNext=null}});
